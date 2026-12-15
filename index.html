@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>마니또 뽑기</title>
+<style>
+:root{--bg:#173b32;--paper:#fffdf7;--ink:#1f2a27;--muted:#6b746f;--accent:#c8362d;--line:#e4dfd2}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;padding:32px 16px 64px;line-height:1.6;word-break:keep-all}
+main{max-width:520px;margin:auto}
+header{text-align:center;color:var(--paper);margin-bottom:24px}
+header h1{font-size:30px;margin:0 0 4px}
+header p{margin:0;opacity:.75;font-size:14px}
+.card{background:var(--paper);border-radius:18px;padding:24px 20px;border-top:6px solid var(--accent)}
+label{display:block;font-weight:600;font-size:14px;margin:18px 0 6px}
+label:first-child{margin-top:0}
+label span{font-weight:400;color:var(--muted)}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:16px;background:#fff;color:inherit}
+textarea{resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--bg);outline-offset:1px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:#efeade;color:var(--ink);font-weight:600}
+button.primary{background:var(--accent);color:#fff;width:100%;padding:14px;margin-top:22px}
+button.wide{width:100%;margin-top:10px}
+.err{color:var(--accent);font-size:14px;margin-top:12px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row b{flex:1;min-width:0;overflow-wrap:anywhere}
+.row button{font-size:13px;padding:8px 10px}
+.row.done b{color:var(--muted)}
+.center{text-align:center}
+.gift{font-size:72px;margin:8px 0}
+.name{font-size:34px;font-weight:800;color:var(--accent);margin:4px 0 12px;overflow-wrap:anywhere}
+.info{background:#f4efe2;border-radius:12px;padding:12px;font-size:14px;margin-top:16px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>🎁 마니또 뽑기</h1><p>설치도, 회원가입도 없이</p></header>
+
+  <section id="setup" class="card" hidden>
+    <label for="title">모임 이름</label>
+    <input id="title" placeholder="예: 2026 연말 팀 마니또">
+    <label for="names">참가자 <span id="count">(0명)</span></label>
+    <textarea id="names" rows="7" placeholder="한 줄에 한 명씩 (쉼표도 가능)&#10;김민수&#10;이지은&#10;박서준"></textarea>
+    <p class="hint">3명 이상. 동명이인은 '김민수(영업)'처럼 구분해 주세요.</p>
+    <label for="budget">선물 예산 <span>(선택)</span></label>
+    <input id="budget" placeholder="예: 2만원">
+    <label for="date">공개일 <span>(선택)</span></label>
+    <input id="date" type="date">
+    <label for="note">안내 문구 <span>(선택)</span></label>
+    <textarea id="note" rows="2" placeholder="예: 들키지 않게 잘 챙겨주세요!"></textarea>
+    <label for="ex">서로 뽑히면 안 되는 사람들 <span>(선택)</span></label>
+    <textarea id="ex" rows="2" placeholder="한 줄에 한 조합&#10;김민수, 이지은"></textarea>
+    <p class="hint">같은 줄에 적힌 사람끼리는 어느 방향으로도 매칭되지 않아요.</p>
+    <div class="err" id="err" role="alert"></div>
+    <button class="primary" id="draw">추첨하기</button>
+  </section>
+
+  <section id="links" class="card" hidden>
+    <h2 id="ltitle" style="margin:0 0 4px;font-size:20px"></h2>
+    <p class="hint">각자에게 <b>본인 링크만</b> 개인 메시지로 보내주세요. 다른 사람 링크를 열면 결과가 보여요.</p>
+    <div id="list"></div>
+    <button class="wide" id="reset">이 추첨 지우고 새로 만들기</button>
+  </section>
+
+  <section id="reveal" class="card center" hidden>
+    <p style="margin:0;color:var(--muted)" id="rtitle"></p>
+    <div id="before">
+      <div class="gift">🎁</div>
+      <h2 style="margin:0"><span id="me"></span> 님의 마니또</h2>
+      <p class="hint">주변에 아무도 없는지 확인하고 열어보세요 👀</p>
+      <button class="primary" id="open">확인하기</button>
+    </div>
+    <div id="after" hidden>
+      <div class="gift">💌</div>
+      <p style="margin:0">내가 몰래 챙겨줄 사람은</p>
+      <div class="name" id="target"></div>
+      <div class="info" id="info" hidden></div>
+      <button class="wide" id="hide">다시 숨기기</button>
+    </div>
+  </section>
+
+  <section id="bad" class="card center" hidden>
+    <h2>링크가 올바르지 않아요</h2>
+    <p class="hint">링크가 잘렸을 수 있어요. 주최자에게 다시 받아주세요.</p>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='manito-draw-v1';
+const store={
+  get(){try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},
+  set(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}},
+  del(){try{localStorage.removeItem(KEY)}catch{}}
+};
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));const k=crypto.getRandomValues(new Uint8Array(1))[0];
+  let s=String.fromCharCode(k);for(const x of b)s+=String.fromCharCode(x^k);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const dec=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const k=s.charCodeAt(0);
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(s.slice(1),c=>c.charCodeAt(0)^k)))};
+const split=s=>s.split(/[\n,]/).map(x=>x.trim()).filter(Boolean);
+function rand(n){const a=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+
+// 모두가 하나의 원으로 이어지는 배정을 찾는다 (자기 자신, 둘끼리 맞교환 없음)
+function findCycle(names,banned){
+  const n=names.length, ok=(a,b)=>!banned.has(a+'\u0000'+b);
+  for(let tries=0;tries<300;tries++){
+    const order=shuffle(names), path=[order[0]], used=new Set(path);
+    let steps=0;
+    const go=()=>{
+      if(++steps>20000)return false;
+      const last=path[path.length-1];
+      if(path.length===n)return ok(last,path[0]);
+      for(const c of shuffle(order)){
+        if(used.has(c)||!ok(last,c))continue;
+        path.push(c);used.add(c);
+        if(go())return true;
+        path.pop();used.delete(c);
+        if(steps>20000)return false;
+      }
+      return false;
+    };
+    if(go())return path;
+    if(steps<=20000)return null;
+  }
+  return null;
+}
+
+function show(id){for(const s of ['setup','links','reveal','bad'])$(s).hidden=s!==id}
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+async function copy(text,btn){
+  try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent=o,1200)}
+  catch{prompt('아래 내용을 복사해 주세요',text)}
+}
+function renderLinks(d){
+  $('ltitle').textContent=d.t+' · '+d.p.length+'명';
+  const list=$('list');list.textContent='';
+  d.p.forEach(([me,to],i)=>{
+    const url=location.href.split('#')[0]+'#'+enc({t:d.t,m:me,r:to,b:d.b,d:d.d,n:d.n});
+    const row=document.createElement('div');row.className='row'+(d.sent[i]?' done':'');
+    row.append(el('b',(d.sent[i]?'✓ ':'')+me));
+    const mark=()=>{d.sent[i]=true;store.set(d);row.classList.add('done');row.firstChild.textContent='✓ '+me};
+    const c=el('button','링크 복사');c.dataset.url=url;
+    c.onclick=()=>{copy(url,c);mark()};
+    row.append(c);
+    if(navigator.share){const s=el('button','보내기');
+      s.onclick=()=>navigator.share({text:`[${d.t}] ${me} 님의 마니또 링크예요. 혼자 열어보세요!\n${url}`}).then(mark,()=>{});
+      row.append(s)}
+    list.append(row);
+  });
+  show('links');
+}
+
+$('names').oninput=()=>$('count').textContent='('+split($('names').value).length+'명)';
+$('draw').onclick=()=>{
+  const names=split($('names').value), err=m=>$('err').textContent=m;
+  err('');
+  if(names.length<3)return err('참가자를 3명 이상 입력해 주세요.');
+  const dup=names.find((x,i)=>names.indexOf(x)!==i);
+  if(dup)return err(`'${dup}' 이름이 두 번 있어요. 구분되게 적어 주세요.`);
+  const banned=new Set();
+  for(const line of $('ex').value.split('\n')){
+    const g=split(line);
+    for(const x of g)if(!names.includes(x))return err(`제외 조건의 '${x}'은(는) 참가자 명단에 없어요.`);
+    for(const a of g)for(const b of g)if(a!==b)banned.add(a+'\u0000'+b);
+  }
+  const path=findCycle(names,banned);
+  if(!path)return err('조건에 맞는 조합을 찾지 못했어요. 제외 조건을 줄여 주세요.');
+  const to=new Map(path.map((x,i)=>[x,path[(i+1)%path.length]]));
+  const d={t:$('title').value.trim()||'우리의 마니또',b:$('budget').value.trim(),d:$('date').value,n:$('note').value.trim(),
+    p:names.map(x=>[x,to.get(x)]),sent:[]};
+  if(!store.set(d))alert('이 브라우저는 저장이 안 돼요. 창을 닫기 전에 링크를 모두 보내주세요.');
+  renderLinks(d);
+};
+$('reset').onclick=()=>{if(confirm('지금 추첨 결과와 링크 목록이 지워져요. (이미 보낸 링크는 그대로 열려요)\n새로 만들까요?')){store.del();show('setup')}};
+$('open').onclick=()=>{$('before').hidden=true;$('after').hidden=false};
+$('hide').onclick=()=>{$('before').hidden=false;$('after').hidden=true};
+
+function route(){
+  const h=location.hash.slice(1);
+  if(h){
+    try{
+      const v=dec(h);if(!v.m||!v.r)throw 0;
+      $('rtitle').textContent=v.t||'';$('me').textContent=v.m;$('target').textContent=v.r;
+      const info=[v.b&&'💰 예산: '+v.b,v.d&&'📅 공개일: '+v.d,v.n&&'📝 '+v.n].filter(Boolean);
+      $('info').textContent=info.join('\n');$('info').hidden=!info.length;
+      $('before').hidden=false;$('after').hidden=true;
+      show('reveal');
+    }catch{show('bad')}
+  }else{const d=store.get();d&&d.p?renderLinks(d):show('setup')}
+}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
